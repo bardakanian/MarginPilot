@@ -15,6 +15,18 @@ from PySide6.QtWidgets import QApplication
 from marginpilot.theme_manager import LIGHT, ThemeManager
 
 
+@pytest.fixture(autouse=True)
+def activity_log_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+    """Every test writes the activity log to a temporary file, never the real one."""
+
+    from marginpilot.services import activity_log
+
+    path = tmp_path / "logs" / "MarginPilot.log"
+    monkeypatch.setattr(activity_log.LOG, "path", path)
+    yield path
+    activity_log.LOG.flush()
+
+
 @pytest.fixture
 def window(qapp: QApplication, qtbot, tmp_path: Path) -> Iterator:
     """A main window whose theme choice is saved in a throwaway settings file."""

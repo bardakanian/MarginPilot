@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 from marginpilot.models.financial_model import apply_changes, calculate_financials
 from marginpilot.models.recommendation_model import generate_management_assessment
 from marginpilot.models.risk_model import RiskConfig, run_profit_simulation
+from marginpilot.services import activity_log
 from marginpilot.services.csv_service import CSVValidationError, load_csv
 from marginpilot.services.report_service import (
     ScenarioSnapshot,
@@ -81,7 +82,7 @@ class MainWindow(QMainWindow):
 
         # The size grip renders as a grey block with the themed status bar.
         self.statusBar().setSizeGripEnabled(False)
-        self.statusBar().showMessage(
+        self.show_status(
             "Ready • All calculations and imported data stay on this computer"
         )
         self.input_panel.inputsChanged.connect(self.update_dashboard)
@@ -326,10 +327,11 @@ class MainWindow(QMainWindow):
         try:
             saved = write()
         except OSError as exc:
+            activity_log.LOG.write(f"Export problem: the file could not be saved: {exc}")
             QMessageBox.warning(self, "Export problem", f"The file could not be saved: {exc}")
-            self.statusBar().showMessage("Export failed • Choose another location and try again")
+            self.show_status("Export failed • Choose another location and try again")
             return False
-        self.statusBar().showMessage(f"Exported {saved.name} • Saved locally to {saved.parent}")
+        self.show_status(f"Exported {saved.name} • Saved locally to {saved.parent}")
         return True
 
     def _ask_save_path(self, title: str, extension: str, file_filter: str) -> str:
@@ -363,6 +365,12 @@ class MainWindow(QMainWindow):
         widget.deleteLater()
         return image
 
+    def show_status(self, text: str) -> None:
+        """Show text in the status bar and copy it to the activity log."""
+
+        self.statusBar().showMessage(text)
+        activity_log.LOG.write(text)
+
     def import_csv_dialog(self) -> None:
         path, _selected_filter = QFileDialog.getOpenFileName(
             self,
@@ -379,12 +387,13 @@ class MainWindow(QMainWindow):
         try:
             imported = load_csv(path)
         except CSVValidationError as exc:
+            activity_log.LOG.write(f"CSV import problem: {exc}")
             QMessageBox.warning(self, "CSV import problem", str(exc))
-            self.statusBar().showMessage("CSV import failed • Review the file and try again")
+            self.show_status("CSV import failed • Review the file and try again")
             return False
         self.input_panel.set_imported_data(imported)
         self.workspace_tabs.setCurrentIndex(0)
-        self.statusBar().showMessage(
+        self.show_status(
             f"Loaded {imported.source.name} • {len(imported.dataframe)} rows aggregated "
             "into the baseline"
         )
@@ -397,7 +406,7 @@ class MainWindow(QMainWindow):
     def reset_application(self) -> None:
         self.input_panel.reset_all()
         self.workspace_tabs.setCurrentIndex(0)
-        self.statusBar().showMessage("Reset complete • Default manual baseline restored")
+        self.show_status("Reset complete • Default manual baseline restored")
 
     def open_glossary(self) -> None:
         """Open a single non-editable glossary dialog without blocking updates."""
@@ -422,7 +431,7 @@ class MainWindow(QMainWindow):
         self.sensitivity_chart.set_theme(theme)
         self.risk_panel.set_theme(theme)
         self.update_dashboard()
-        self.statusBar().showMessage(
+        self.show_status(
             f"{theme.title()} mode applied • Charts and controls updated"
         )
 
@@ -442,6 +451,6 @@ class MainWindow(QMainWindow):
         proposed = apply_changes(baseline, self.input_panel.changes())
         results = run_profit_simulation(baseline, proposed, config)
         self.risk_panel.update_results(results)
-        self.statusBar().showMessage(
+        self.show_status(
             f"Risk simulation complete • {config.simulations:,} trials • fixed seed {config.seed}"
         )

@@ -32,6 +32,7 @@ MarginPilot provides a repeatable decision workspace where a manager can establi
 - Complete Light and Dark modes with immediate chart updates and persistent selection
 - Reproducible Monte Carlo simulation with risk probabilities, percentiles, and a profit histogram
 - Fully local operation: **no uploads, external APIs, telemetry, AI features, or database**
+- A local activity log of every status-bar message, with the time and version (`~/Library/Logs/MarginPilot.log` on macOS; `%LOCALAPPDATA%\MarginPilot\Logs` on Windows; `~/.local/state/MarginPilot` on Linux). It is kept under 5 MB and never leaves the computer.
 
 ## Installation
 
@@ -180,6 +181,7 @@ src/marginpilot/
   models/risk_model.py          NumPy Monte Carlo simulation
   services/csv_service.py       pandas validation and weighted aggregation
   services/report_service.py    PDF executive summary and CSV scenario export
+  services/activity_log.py      Local log of status messages, written off the UI thread
   widgets/                      Inputs, KPIs, charts, glossary, assessment, and risk UI
   main_window.py                Application orchestration
   theme_manager.py              Central theme selection and QSettings persistence

@@ -2,6 +2,12 @@
 
 All notable changes to MarginPilot are recorded here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Activity log.** Every status-bar message, and the text of CSV import and export problems, is also written with the time and version to a local log file (`~/Library/Logs/MarginPilot.log` on macOS). The file is kept under 5 MB (the previous one becomes `MarginPilot.old.log`), is written off the UI thread, and is skipped if it can't be written.
+
 ## [1.1.0] — 2026-11-01
 
 ### Added
